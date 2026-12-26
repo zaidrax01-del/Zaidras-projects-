@@ -255,4 +255,633 @@ const cardArt=(x,r,t,s)=>`<g transform="translate(${x} 90) rotate(${r})"><rect x
 const dieArt=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-38" y="-38" width="76" height="76" rx="14" fill="url(#bl)" stroke="#bfe6ff" stroke-width="2"/><g fill="#fff">${[[-18,-18],[18,-18],[0,0],[-18,18],[18,18]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="7"/>`).join('')}</g></g>`;
 
 const G=[
- {key:'slots',name:'Midnight Slots',label:'SPIN',desc:'Spin the reels. Discover your fortune.',status:'LIVE · PLAY NOW',art:reelArt(18,gem(58,92,1))+reelArt(110,'<circle cx="150" cy="90" r="30" fill="url(#au)" stroke="#6d4716" stroke-width="4"/><path d="M135 100L132 78L143 88L150 72L157 88L168 78L165 100Z" fill="#6d4716"/>')+reelArt(202,'<path d="M220 118V88Q222 58 244 56Q266 60 266 88V118L244 126Z" fill="url(#bl)" stroke="#bfe6ff"/><path d="M226 90H260M244 92V120" stroke="#061033" strok
+ {key:'slots',name:'Midnight Slots',label:'SPIN',desc:'Spin the reels. Discover your fortune.',status:'LIVE · PLAY NOW',art:reelArt(18,gem(58,92,1))+reelArt(110,'<circle cx="150" cy="90" r="30" fill="url(#au)" stroke="#6d4716" stroke-width="4"/><path d="M135 100L132 78L143 88L150 72L157 88L168 78L165 100Z" fill="#6d4716"/>')+reelArt(202,'<path d="M220 118V88Q222 58 244 56Q266 60 266 88V118L244 126Z" fill="url(#bl)" stroke="#bfe6ff"/><path d="M226 90H260M244 92V120" stroke="#061033" stroke-width="5"/><path d="M244 56Q262 30 278 52Q260 48 252 62Z" fill="#2f8cff"/>')},
+ {key:'roulette',name:'Midnight Roulette',label:'THE WHEEL',desc:'Pick your number. Follow the wheel.',status:'LIVE · PLAY NOW',art:wheelArt()},
+ {key:'crash',name:'Midnight Crash',label:'CASH OUT',desc:'Ride the ascent. Know when to leave.',status:'LIVE · PLAY NOW',art:'<g transform="translate(175 75) rotate(42)"><path d="M-16 40Q0 150 16 40Z" fill="url(#bl)"/><path d="M-9 42Q0 105 9 42Z" fill="#cdeeff"/><path d="M-20 10L-48 52L-18 40ZM20 10L48 52L18 40Z" fill="url(#bl)" stroke="#dbe6ff"/><path d="M0-70Q34-30 20 42H-20Q-34-30 0-70Z" fill="#8ea4d8" stroke="#eef3ff" stroke-width="2"/><circle cy="-18" r="12" fill="url(#bl)" stroke="url(#au)" stroke-width="4"/></g>'},
+ {key:'dice',name:'Midnight Dice',label:'ROLL',desc:'Call the number. Let the dice fall.',status:'LIVE · PLAY NOW',art:dieArt(110,95,-18)+dieArt(195,80,20)},
+ {key:'blackjack',name:'Midnight Blackjack',label:'DEAL',desc:'Draw close to twenty-one. Hold your nerve.',status:'LIVE · PLAY NOW',art:cardArt(115,-10,'A','♠')+cardArt(185,10,'K','♛')},
+ {key:'mines',name:'Midnight Mines',label:'REVEAL',desc:'Uncover the gems. Avoid the dark.',status:'LIVE · PLAY NOW',art:gem(60,95,1.3)+gem(150,82,1.6)+gem(240,95,1.3)}
+];
+
+$('grid').innerHTML = G.map((g,i)=>`<article class="card"><div class="top"><i>0${i+1}</i><h3>${g.name}</h3><button class="info" data-i="${i}" aria-label="About ${g.name}">i</button></div><div class="art">${frame(g.art)}<span class="chip">${g.label}</span></div><p>${g.desc}</p><div class="foot"><span>${g.status}</span><button class="btn" data-i="${i}">Play →</button></div></article>`).join('');
+
+/* ══════════════ navigation ══════════════ */
+function show(t,h){ $('dt').textContent = t; $('db').innerHTML = h; $('dlg').showModal(); }
+$('grid').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const g = G[b.dataset.i];
+  if (b.classList.contains('info')) show(g.name, `<p>${g.desc}</p><p style="color:var(--mute);font-size:12px">Demo mode — all bets use a play balance.</p>`);
+  else openGame(g.key);
+};
+$('redeem').onclick = () => { show('Redeem code','<label for="code">Enter your code</label><input id="code" autocomplete="off"><button class="btn" id="go">Redeem</button><p id="msg" role="status"></p>'); $('go').onclick = () => { $('msg').textContent = 'Code redemption is not live yet.'; }; };
+$('wallet').onclick = () => show('Connect wallet', `<p>Wallet connection is not live yet. You are playing with a demo balance of <b>${fmt(state.balance)}</b>.</p><button class="btn" id="resetBal" style="margin-top:10px">Reset demo balance to $1,000</button>`).valueOf() && ($('resetBal').onclick = () => { setBalance(1000); toast('Demo balance reset.'); $('dlg').close(); });
+$('back').onclick = () => go('Games');
+
+const P = {
+  Games:['🎮'],
+  Rewards:['🎁','Token rewards will appear here once wallet payouts are live.'],
+  Leaderboard:['🏆','No rankings yet. Players will be listed here when the first game opens.'],
+  'Referral Program':['👥','Your referral link will appear here when the program launches.'],
+  'Trading dashboard':['←','Link this button to your trading dashboard.']
+};
+$('nav').innerHTML = Object.keys(P).map(k=>`<button data-k="${k}"><span aria-hidden="true">${P[k][0]}</span>${k}</button>`).join('');
+
+function go(k){
+  [...$('nav').children].forEach(b => b.dataset.k === k ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
+  closeGame();
+  $('games').hidden = k !== 'Games';
+  $('other').hidden = k === 'Games';
+  $('ot').textContent = k;
+  $('ob').textContent = P[k][1] || '';
+}
+$('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.k); };
+
+/* ══════════════ game screen plumbing ══════════════ */
+let current = null;
+const META = {
+  slots:{title:'Midnight Slots', mount:mountSlots},
+  roulette:{title:'Midnight Roulette', mount:mountRoulette},
+  crash:{title:'Midnight Crash', mount:mountCrash},
+  dice:{title:'Midnight Dice', mount:mountDice},
+  blackjack:{title:'Midnight Blackjack', mount:mountBlackjack},
+  mines:{title:'Midnight Mines', mount:mountMines}
+};
+function openGame(key){
+  current = key;
+  clearTimers(); stopRaf();
+  $('games').hidden = true; $('other').hidden = true; $('play').hidden = false;
+  $('playTitle').textContent = META[key].title;
+  $('stage').innerHTML = '';
+  META[key].mount();
+  paint();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function closeGame(){
+  clearTimers(); stopRaf();
+  current = null;
+  $('play').hidden = true;
+  $('games').hidden = false;
+  $('other').hidden = true;
+}
+
+/* ══════════════════════════════════════════════════════════
+   1 · MIDNIGHT SLOTS
+   ══════════════════════════════════════════════════════════ */
+const SLOTS = [
+  {s:'🍒', w:28, pay:3},
+  {s:'🍋', w:26, pay:4},
+  {s:'🔔', w:20, pay:6},
+  {s:'🍀', w:14, pay:10},
+  {s:'⭐', w:8,  pay:20},
+  {s:'7️⃣', w:3,  pay:50},
+  {s:'💎', w:1,  pay:100}
+];
+const SLOT_TOTAL = SLOTS.reduce((a,b)=>a+b.w,0);
+function pickSym(){
+  let r = Math.random()*SLOT_TOTAL;
+  for (const s of SLOTS){ r -= s.w; if (r < 0) return s.s; }
+  return SLOTS[0].s;
+}
+function mountSlots(){
+  $('stage').innerHTML = `
+    <div class="reels" id="reels"><div class="reel">🍒</div><div class="reel">🍒</div><div class="reel">🍒</div></div>
+    <div class="row-center"><button class="btn big" id="spinBtn">SPIN</button></div>
+    <p class="msg" id="msg">Press SPIN to play. Three of a kind pays big.</p>
+    <div class="paytable">
+      <span>💎💎💎 100×</span><span>7️⃣7️⃣7️⃣ 50×</span><span>⭐⭐⭐ 20×</span><span>🍀🍀🍀 10×</span>
+      <span>🔔🔔🔔 6×</span><span>🍋🍋🍋 4×</span><span>🍒🍒🍒 3×</span><span>Any pair 1.2×</span>
+    </div>`;
+  let spinning = false;
+  $('spinBtn').onclick = () => {
+    if (spinning) return;
+    const bet = takeBet(); if (!bet) return;
+    spinning = true;
+    $('spinBtn').disabled = true;
+    $('msg').textContent = 'Spinning…';
+    const result = [pickSym(), pickSym(), pickSym()];
+    const reels = [...$('reels').children];
+    const stops = [700, 1000, 1300];
+    reels.forEach((r, i) => {
+      r.classList.add('spinning');
+      const iv = every(() => { r.textContent = pickSym(); }, 70);
+      later(() => {
+        clearInterval(iv);
+        r.classList.remove('spinning');
+        r.textContent = result[i];
+        if (i === 2) finish();
+      }, stops[i]);
+    });
+    function finish(){
+      spinning = false;
+      $('spinBtn').disabled = false;
+      const [a,b,c] = result;
+      let win = 0, label = 'No match.';
+      if (a === b && b === c){
+        const sym = SLOTS.find(x => x.s === a);
+        win = Math.round(bet * sym.pay * 100) / 100;
+        label = `Three ${a} — ${sym.pay}×!`;
+      } else if (a === b || b === c || a === c){
+        win = Math.round(bet * 1.2 * 100) / 100;
+        label = 'Pair — 1.2×.';
+      }
+      if (win > 0){
+        setBalance(state.balance + win);
+        $('msg').innerHTML = `${label} You won <b>${fmt(win)}</b>.`;
+      } else {
+        $('msg').innerHTML = `${label} You lost <b>${fmt(bet)}</b>.`;
+      }
+    }
+  };
+}
+
+/* ══════════════════════════════════════════════════════════
+   2 · MIDNIGHT ROULETTE
+   ══════════════════════════════════════════════════════════ */
+function rouletteWheelSVG(){
+  const N = 37, R = 100, cx = 110, cy = 110, d = 360 / N;
+  let segs = '';
+  for (let i = 0; i < N; i++){
+    const n = WHEEL[i];
+    const a0 = (i*d - 90 - d/2) * Math.PI/180;
+    const a1 = (i*d - 90 + d/2) * Math.PI/180;
+    const x0 = cx + R*Math.cos(a0), y0 = cy + R*Math.sin(a0);
+    const x1 = cx + R*Math.cos(a1), y1 = cy + R*Math.sin(a1);
+    const fill = n === 0 ? '#0f6b3a' : RED.has(n) ? '#b1242f' : '#14141c';
+    segs += `<path d="M${cx},${cy}L${x0.toFixed(1)},${y0.toFixed(1)}A${R},${R} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)}Z" fill="${fill}" stroke="#e9c46a" stroke-width=".6"/>`;
+  }
+  return `<svg viewBox="0 0 220 220" class="wheel" aria-hidden="true">
+    <g id="wheelG">${segs}</g>
+    <circle cx="110" cy="110" r="32" fill="#0b1438" stroke="#e9c46a" stroke-width="3"/>
+    <circle cx="110" cy="110" r="8" fill="url(#au)"/>
+    <path d="M110 4L120 26L100 26Z" fill="#e9c46a"/>
+  </svg>`;
+}
+function mountRoulette(){
+  const numBtns = [0, ...Array.from({length:36}, (_,i)=>i+1)].map(n =>
+    `<button class="rt-num ${n===0?'zero':RED.has(n)?'red':'black'}" data-kind="straight" data-n="${n}">${n}</button>`).join('');
+  const outs = [
+    {kind:'red',label:'RED',cls:'red'},{kind:'black',label:'BLACK',cls:'black'},
+    {kind:'odd',label:'ODD',cls:''},{kind:'even',label:'EVEN',cls:''},
+    {kind:'low',label:'1–18',cls:''},{kind:'high',label:'19–36',cls:''}
+  ].map(o => `<button class="rt-out ${o.cls}" data-kind="${o.kind}">${o.label}</button>`).join('');
+
+  $('stage').innerHTML = `
+    <div class="rt-wrap">
+      ${rouletteWheelSVG()}
+      <div class="rt-panel">
+        <div class="rt-grid" id="rtGrid">${numBtns}</div>
+        <div class="rt-outrow" id="rtOuts">${outs}</div>
+        <div class="rt-result" id="rtResult">—</div>
+        <div class="row-center"><button class="btn big" id="spinWheel" disabled>SPIN</button></div>
+        <p class="msg" id="msg">Pick a spot, set your bet, then spin.</p>
+      </div>
+    </div>`;
+
+  let sel = null, spinning = false, spins = 0;
+  const clearSel = () => document.querySelectorAll('.rt-num.sel,.rt-out.sel').forEach(el => el.classList.remove('sel'));
+
+  $('stage').addEventListener('click', e => {
+    const b = e.target.closest('[data-kind]');
+    if (!b || spinning) return;
+    clearSel();
+    b.classList.add('sel');
+    sel = { kind: b.dataset.kind, n: b.dataset.n !== undefined ? +b.dataset.n : null };
+    $('spinWheel').disabled = false;
+    $('msg').textContent = sel.kind === 'straight' ? `Bet on number ${sel.n} — pays 35:1.` : `Bet on ${sel.kind} — pays 1:1.`;
+  });
+
+  $('spinWheel').onclick = () => {
+    if (spinning || !sel) return;
+    const bet = takeBet(); if (!bet) return;
+    spinning = true;
+    $('spinWheel').disabled = true;
+    $('rtResult').textContent = '—';
+    $('msg').textContent = 'The wheel is turning…';
+
+    const n = WHEEL[Math.floor(Math.random()*37)];
+    const j = WHEEL.indexOf(n);
+    const d = 360/37;
+    spins++;
+    const theta = spins * 1800 - j * d;
+    const g = $('wheelG');
+    g.style.transform = `rotate(${theta}deg)`;
+
+    later(() => {
+      const won = (() => {
+        switch (sel.kind){
+          case 'straight': return n === sel.n;
+          case 'red':      return RED.has(n);
+          case 'black':    return n !== 0 && !RED.has(n);
+          case 'odd':      return n !== 0 && n % 2 === 1;
+          case 'even':     return n !== 0 && n % 2 === 0;
+          case 'low':      return n >= 1 && n <= 18;
+          case 'high':     return n >= 19 && n <= 36;
+        }
+        return false;
+      })();
+      const mult = sel.kind === 'straight' ? 36 : 2;
+      $('rtResult').innerHTML = `<span style="color:${n===0?'#2fbf72':RED.has(n)?'#ff6b6b':'#c9d2ea'}">${n}</span>`;
+      if (won){
+        const pay = Math.round(bet * mult * 100) / 100;
+        setBalance(state.balance + pay);
+        $('msg').innerHTML = `🎉 <b>${n}</b> — you won <b>${fmt(pay)}</b> (${mult}×).`;
+      } else {
+        $('msg').innerHTML = `<b>${n}</b> — no luck. You lost <b>${fmt(bet)}</b>.`;
+      }
+      spinning = false;
+      $('spinWheel').disabled = false;
+    }, 4200);
+  };
+}
+
+/* ══════════════════════════════════════════════════════════
+   3 · MIDNIGHT CRASH
+   ══════════════════════════════════════════════════════════ */
+function genCrash(){
+  const r = Math.random();
+  const c = 0.97 / (1 - r);
+  return Math.min(5000, Math.max(1.00, Math.floor(c * 100) / 100));
+}
+function mountCrash(){
+  $('stage').innerHTML = `
+    <div class="crash-wrap">
+      <svg viewBox="0 0 300 170" class="crash-svg" aria-hidden="true">
+        <path id="crashLine" d="" fill="none" stroke="#2f8cff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+      <div class="crash-mult" id="crashMult">1.00×</div>
+    </div>
+    <div class="row-center"><button class="btn big" id="crashBtn">START</button></div>
+    <p class="msg" id="msg">Place your bet and ride the ascent. Cash out before it crashes.</p>`;
+
+  let phase = 'idle', bet = 0, crashAt = 0, t0 = 0, pts = [];
+  const W = 300, H = 170, PAD = 10;
+
+  function draw(t, m){
+    const T = Math.max(t, 1.2), M = Math.max(m, 1.25);
+    let d = '';
+    pts.forEach((p, i) => {
+      const x = PAD + (p[0] / T) * (W - PAD*2);
+      const y = H - PAD - ((p[1] - 1) / (M - 1)) * (H - PAD*2);
+      d += (i ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1);
+    });
+    $('crashLine').setAttribute('d', d);
+  }
+
+  function loop(){
+    const t = (performance.now() - t0) / 1000;
+    const m = Math.exp(0.3 * t);
+    if (m >= crashAt){
+      bust(crashAt);
+      return;
+    }
+    pts.push([t, m]);
+    draw(t, m);
+    $('crashMult').textContent = m.toFixed(2) + '×';
+    $('crashBtn').textContent = `CASH OUT ${m.toFixed(2)}×`;
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function bust(at){
+    stopRaf();
+    phase = 'idle';
+    $('crashMult').textContent = at.toFixed(2) + '×';
+    $('crashMult').classList.add('dead');
+    $('crashBtn').textContent = 'START';
+    $('crashBtn').classList.remove('cashout');
+    $('msg').innerHTML = `💥 Crashed at <b>${at.toFixed(2)}×</b>. You lost <b>${fmt(bet)}</b>.`;
+    later(() => {
+      $('crashMult').classList.remove('dead');
+      $('crashMult').textContent = '1.00×';
+      $('crashLine').setAttribute('d', '');
+    }, 1800);
+  }
+
+  $('crashBtn').onclick = () => {
+    if (phase === 'idle'){
+      const b = takeBet(); if (!b) return;
+      bet = b; crashAt = genCrash();
+      pts = []; t0 = performance.now(); phase = 'running';
+      $('crashBtn').textContent = 'CASH OUT 1.00×';
+      $('crashMult').classList.remove('dead');
+      $('msg').textContent = 'Riding…';
+      loop();
+    } else {
+      const t = (performance.now() - t0) / 1000;
+      const m = Math.min(Math.exp(0.3 * t), crashAt);
+      stopRaf();
+      phase = 'idle';
+      const pay = Math.round(bet * m * 100) / 100;
+      setBalance(state.balance + pay);
+      $('crashBtn').textContent = 'START';
+      $('msg').innerHTML = `✅ Cashed out at <b>${m.toFixed(2)}×</b> — you won <b>${fmt(pay)}</b>.`;
+      later(() => {
+        $('crashMult').textContent = '1.00×';
+        $('crashLine').setAttribute('d', '');
+      }, 1400);
+    }
+  };
+}
+
+/* ══════════════════════════════════════════════════════════
+   4 · MIDNIGHT DICE
+   ══════════════════════════════════════════════════════════ */
+function mountDice(){
+  $('stage').innerHTML = `
+    <div class="dice-num" id="diceNum">50.00</div>
+    <div class="dice-ctrl">
+      <div class="seg">
+        <button id="underBtn" class="on">ROLL UNDER</button>
+        <button id="overBtn">ROLL OVER</button>
+      </div>
+      <input type="range" id="diceRange" min="2" max="98" value="50">
+      <div class="dice-info">
+        <span>Target <b id="diceTarget">50</b></span>
+        <span>Win chance <b id="diceChance">50%</b></span>
+        <span>Payout <b id="dicePay">1.98×</b></span>
+      </div>
+    </div>
+    <div class="row-center"><button class="btn big" id="rollBtn">ROLL</button></div>
+    <p class="msg" id="msg">Roll under the target to win.</p>`;
+
+  let mode = 'under', rolling = false;
+  const range = $('diceRange');
+
+  function refresh(){
+    const t = +range.value;
+    const chance = mode === 'under' ? t : 100 - t;
+    const pay = mode === 'under' ? 99 / t : 99 / (100 - t);
+    $('diceTarget').textContent = t;
+    $('diceChance').textContent = chance + '%';
+    $('dicePay').textContent = pay.toFixed(2) + '×';
+  }
+  range.oninput = refresh;
+  $('underBtn').onclick = () => { mode = 'under'; $('underBtn').classList.add('on'); $('overBtn').classList.remove('on'); refresh(); $('msg').textContent = 'Roll under the target to win.'; };
+  $('overBtn').onclick = () => { mode = 'over'; $('overBtn').classList.add('on'); $('underBtn').classList.remove('on'); refresh(); $('msg').textContent = 'Roll over the target to win.'; };
+  refresh();
+
+  $('rollBtn').onclick = () => {
+    if (rolling) return;
+    const bet = takeBet(); if (!bet) return;
+    rolling = true; $('rollBtn').disabled = true;
+    const target = +range.value;
+    const roll = Math.floor(Math.random() * 10000) / 100;
+    const iv = every(() => { $('diceNum').textContent = (Math.random()*100).toFixed(2); }, 55);
+    later(() => {
+      clearInterval(iv);
+      $('diceNum').textContent = roll.toFixed(2);
+      const win = mode === 'under' ? roll < target : roll > target;
+      const mult = mode === 'under' ? 99 / target : 99 / (100 - target);
+      if (win){
+        const pay = Math.round(bet * mult * 100) / 100;
+        setBalance(state.balance + pay);
+        $('msg').innerHTML = `✅ Rolled <b>${roll.toFixed(2)}</b> — you won <b>${fmt(pay)}</b> (${mult.toFixed(2)}×).`;
+      } else {
+        $('msg').innerHTML = `❌ Rolled <b>${roll.toFixed(2)}</b> — you lost <b>${fmt(bet)}</b>.`;
+      }
+      rolling = false; $('rollBtn').disabled = false;
+    }, 620);
+  };
+}
+
+/* ══════════════════════════════════════════════════════════
+   5 · MIDNIGHT BLACKJACK
+   ══════════════════════════════════════════════════════════ */
+function mountBlackjack(){
+  $('stage').innerHTML = `
+    <div class="bj">
+      <div class="hand-label">DEALER <span id="dScore"></span></div>
+      <div class="hand" id="dHand"></div>
+      <div class="hand-label">YOU <span id="pScore"></span></div>
+      <div class="hand" id="pHand"></div>
+      <div class="row-center" id="bjBtns">
+        <button class="btn big" id="dealBtn">DEAL</button>
+        <button class="btn big" id="hitBtn" hidden>HIT</button>
+        <button class="btn big" id="standBtn" hidden>STAND</button>
+        <button class="btn big" id="doubleBtn" hidden>DOUBLE</button>
+      </div>
+      <p class="msg" id="msg">Place your bet and press DEAL.</p>
+    </div>`;
+
+  let shoe = [], p = [], d = [], bet = 0, phase = 'idle';
+
+  function buildShoe(){
+    shoe = [];
+    for (const s of SUITS) for (const r of RANKS) shoe.push({ r, s });
+    for (let i = shoe.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
+    }
+  }
+  function drawCard(){
+    if (shoe.length < 20) buildShoe();
+    return shoe.pop();
+  }
+  function value(hand){
+    let total = 0, aces = 0;
+    for (const c of hand){
+      if (c.r === 'A'){ aces++; total += 11; }
+      else if (['J','Q','K'].includes(c.r)) total += 10;
+      else total += parseInt(c.r, 10);
+    }
+    while (total > 21 && aces > 0){ total -= 10; aces--; }
+    return total;
+  }
+  function cardHTML(c, hidden){
+    if (hidden) return `<div class="pcard back"></div>`;
+    const red = c.s === '♥' || c.s === '♦';
+    return `<div class="pcard${red ? ' red' : ''}"><span>${c.r}</span><span class="suit">${c.s}</span></div>`;
+  }
+  function render(hideDealer){
+    $('dHand').innerHTML = d.map((c, i) => cardHTML(c, hideDealer && i === 1)).join('');
+    $('pHand').innerHTML = p.map(c => cardHTML(c, false)).join('');
+    $('dScore').textContent = hideDealer ? `(${value([d[0]])} + ?)` : (d.length ? `(${value(d)})` : '');
+    $('pScore').textContent = p.length ? `(${value(p)})` : '';
+
+    const playing = phase === 'player';
+    $('dealBtn').hidden = phase !== 'idle';
+    $('hitBtn').hidden = !playing;
+    $('standBtn').hidden = !playing;
+    $('doubleBtn').hidden = !playing || p.length !== 2 || state.balance < bet;
+  }
+
+  function finish(outcome){
+    phase = 'done';
+    let ret = 0, msg = '';
+    if (outcome === 'blackjack'){ ret = bet * 2.5; msg = `♠ BLACKJACK! You won <b>${fmt(ret - bet)}</b>.`; }
+    else if (outcome === 'win'){ ret = bet * 2; msg = `✅ You win <b>${fmt(ret - bet)}</b>.`; }
+    else if (outcome === 'push'){ ret = bet; msg = `➖ Push. Your bet of <b>${fmt(bet)}</b> is returned.`; }
+    else { ret = 0; msg = `❌ Dealer wins. You lost <b>${fmt(bet)}</b>.`; }
+    if (ret > 0) setBalance(state.balance + ret);
+    $('msg').innerHTML = msg;
+    render(false);
+    later(() => { phase = 'idle'; render(false); }, 1800);
+  }
+
+  function dealerPlay(){
+    phase = 'dealer';
+    render(false);
+    const step = () => {
+      if (value(d) < 17){ d.push(drawCard()); render(false); later(step, 520); }
+      else {
+        const pv = value(p), dv = value(d);
+        if (pv > 21) finish('lose');
+        else if (dv > 21 || pv > dv) finish('win');
+        else if (pv === dv) finish('push');
+        else finish('lose');
+      }
+    };
+    later(step, 520);
+  }
+
+  $('dealBtn').onclick = () => {
+    if (phase !== 'idle') return;
+    const b = takeBet(); if (!b) return;
+    bet = b;
+    if (shoe.length < 20) buildShoe();
+    p = [drawCard(), drawCard()];
+    d = [drawCard(), drawCard()];
+    phase = 'player';
+    render(true);
+    $('msg').textContent = 'Hit, stand, or double.';
+
+    const pv = value(p), dv = value(d);
+    if (pv === 21 || dv === 21){
+      phase = 'done';
+      render(false);
+      if (pv === 21 && dv === 21) later(() => finish('push'), 400);
+      else if (pv === 21) later(() => finish('blackjack'), 400);
+      else later(() => finish('lose'), 400);
+    }
+  };
+  $('hitBtn').onclick = () => {
+    if (phase !== 'player') return;
+    p.push(drawCard());
+    render(true);
+    if (value(p) > 21){ render(false); finish('lose'); }
+  };
+  $('standBtn').onclick = () => { if (phase === 'player') dealerPlay(); };
+  $('doubleBtn').onclick = () => {
+    if (phase !== 'player' || p.length !== 2) return;
+    if (state.balance < bet){ toast('Not enough balance to double.'); return; }
+    setBalance(state.balance - bet);
+    bet *= 2;
+    p.push(drawCard());
+    render(false);
+    if (value(p) > 21) finish('lose');
+    else dealerPlay();
+  };
+
+  render(false);
+}
+
+/* ══════════════════════════════════════════════════════════
+   6 · MIDNIGHT MINES
+   ══════════════════════════════════════════════════════════ */
+function minesMult(k, m){
+  if (k <= 0) return 1;
+  let r = 1;
+  for (let i = 0; i < k; i++) r *= (25 - i) / (25 - m - i);
+  return r * 0.97;
+}
+function mountMines(){
+  const opts = Array.from({length:24}, (_,i)=>i+1).map(n => `<option value="${n}"${n===3?' selected':''}>${n}</option>`).join('');
+  $('stage').innerHTML = `
+    <div class="mines-ctrl">
+      <label>MINES <select id="mineCount">${opts}</select></label>
+      <button class="btn" id="startBtn">START</button>
+      <button class="btn" id="cashBtn" disabled>Cash out</button>
+    </div>
+    <div class="mines-grid" id="mGrid"></div>
+    <p class="msg" id="msg">Choose your mines, place a bet, then reveal tiles.</p>`;
+
+  let mines = new Set(), revealed = new Set(), playing = false, bet = 0;
+
+  function buildGrid(){
+    $('mGrid').innerHTML = Array.from({length:25}, (_,i) =>
+      `<button class="tile" data-i="${i}" aria-label="Tile ${i+1}"></button>`).join('');
+  }
+  function updateStatus(){
+    if (!playing) return;
+    const k = revealed.size;
+    const mult = minesMult(k, mines.size);
+    $('cashBtn').disabled = k === 0;
+    $('cashBtn').textContent = k === 0 ? 'Cash out' : `Cash out ${fmt(bet*mult)}`;
+  }
+
+  $('startBtn').onclick = () => {
+    if (playing) return;
+    const b = takeBet(); if (!b) return;
+    bet = b;
+    const m = +$('mineCount').value;
+    mines = new Set();
+    while (mines.size < m) mines.add(Math.floor(Math.random()*25));
+    revealed = new Set();
+    playing = true;
+    buildGrid();
+    $('startBtn').disabled = true;
+    $('cashBtn').disabled = true;
+    $('msg').innerHTML = `${m} mine${m>1?'s':''} hidden. Reveal a tile to begin.`;
+  };
+
+  $('mGrid').addEventListener('click', e => {
+    const t = e.target.closest('.tile');
+    if (!t || !playing || t.classList.contains('done')) return;
+    const i = +t.dataset.i;
+    t.classList.add('done');
+    if (mines.has(i)){
+      // bust
+      t.classList.add('mine'); t.textContent = '💥';
+      mines.forEach(mi => {
+        const el = $('mGrid').children[mi];
+        if (!el.classList.contains('mine')){ el.classList.add('done','mine'); el.textContent = '💣'; }
+      });
+      playing = false;
+      $('startBtn').disabled = false;
+      $('cashBtn').disabled = true;
+      $('cashBtn').textContent = 'Cash out';
+      $('msg').innerHTML = `💥 Mine! You lost <b>${fmt(bet)}</b>.`;
+      return;
+    }
+    t.classList.add('safe'); t.textContent = '💎';
+    revealed.add(i);
+    const mult = minesMult(revealed.size, mines.size);
+    if (revealed.size === 25 - mines.size){
+      // cleared the board
+      const pay = Math.round(bet * mult * 100) / 100;
+      setBalance(state.balance + pay);
+      playing = false;
+      $('startBtn').disabled = false;
+      $('cashBtn').disabled = true;
+      $('cashBtn').textContent = 'Cash out';
+      $('msg').innerHTML = `🏆 Board cleared! You won <b>${fmt(pay)}</b> (${mult.toFixed(2)}×).`;
+    } else {
+      $('msg').innerHTML = `💎 Safe. Multiplier is now <b>${mult.toFixed(2)}×</b>.`;
+      updateStatus();
+    }
+  });
+
+  $('cashBtn').onclick = () => {
+    if (!playing || revealed.size === 0) return;
+    const mult = minesMult(revealed.size, mines.size);
+    const pay = Math.round(bet * mult * 100) / 100;
+    setBalance(state.balance + pay);
+    playing = false;
+    mines.forEach(mi => {
+      const el = $('mGrid').children[mi];
+      if (!el.classList.contains('done')){ el.classList.add('done'); el.textContent = '💣'; }
+    });
+    $('startBtn').disabled = false;
+    $('cashBtn').disabled = true;
+    $('cashBtn').textContent = 'Cash out';
+    $('msg').innerHTML = `💰 Cashed out at <b>${mult.toFixed(2)}×</b> — you won <b>${fmt(pay)}</b>.`;
+  };
+
+  buildGrid();
+}
+
+/* ══════════════ boot ══════════════ */
+paint();
+go('Games');
+</script>
+</body>
+</html>
